@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Tests
+        run: pytest -q
+      - name: Backtest gate on the demo data
+        run: |
+          salesforecast demo --out /tmp/demo.csv
+          salesforecast backtest /tmp/demo.csv --horizon 8 --max-mase 0.5
+          salesforecast forecast /tmp/demo.csv --horizon 8 --format json --out /tmp/forecast.json
